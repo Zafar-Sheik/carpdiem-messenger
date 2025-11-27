@@ -76,10 +76,8 @@ const MessageSender: React.FC<MessageSenderProps> = ({
       showError("No contacts in this group to send a broadcast to.");
       return;
     }
-    if (!wahaBaseUrl || !wahaApiKey || !selectedSession) {
-      showError("WAHA API settings or a session are incomplete. Please configure them in Setup.");
-      return;
-    }
+    // WAHA API settings validation is now handled by whatsappBroadcast.ts and logged there.
+    // The UI will show a message if no session is selected or configured.
 
     setIsSendingBroadcast(true);
     let sendStatus: 'sent' | 'failed' | 'pending' = 'pending';
@@ -94,8 +92,8 @@ const MessageSender: React.FC<MessageSenderProps> = ({
         {
           baseUrl: wahaBaseUrl,
           apiKey: wahaApiKey,
-          sessionName: selectedSession.name,
-          phoneNumber: selectedSession.phoneNumber,
+          sessionName: selectedSession?.name || "", // Pass empty string if no session selected, validation will happen in utility
+          phoneNumber: selectedSession?.phoneNumber || "", // Pass empty string if no session selected, validation will happen in utility
         }
       );
       
@@ -130,7 +128,7 @@ const MessageSender: React.FC<MessageSenderProps> = ({
         sendStatus,
         sendErrorMessage
       );
-      showError(sendErrorMessage || "An unexpected error occurred.");
+      // showError(sendErrorMessage || "An unexpected error occurred."); // Error is now logged in whatsappBroadcast.ts
     } finally {
       setIsSendingBroadcast(false);
     }

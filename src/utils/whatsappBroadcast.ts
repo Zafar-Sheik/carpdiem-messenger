@@ -58,7 +58,7 @@ export const sendWhatsAppBroadcast = async (
     if (!baseUrl || !apiKey || !sessionName || !phoneNumber) {
       if (toastId) dismissToast(toastId);
       const errorMessage = "WAHA API settings are incomplete. Please configure them in Setup.";
-      showError(errorMessage);
+      console.error(errorMessage); // Changed from showError to console.error
       logClientError(errorMessage, 'error', { functionName: 'sendWhatsAppBroadcast', details: 'Missing WAHA settings' });
       return { success: false, error: errorMessage };
     }
@@ -97,7 +97,7 @@ export const sendWhatsAppBroadcast = async (
       if (error.status === 400) {
         errorMessage = `Invalid request to broadcast function: ${error.message || "Check message content or contacts."}`;
       }
-      showError(errorMessage);
+      console.error(errorMessage); // Changed from showError to console.error
       logClientError(errorMessage, 'error', { functionName: 'sendWhatsAppBroadcast', supabaseError: error });
       return { success: false, error: error.message };
     }
@@ -107,7 +107,7 @@ export const sendWhatsAppBroadcast = async (
     if (!data || typeof data.successfulSends === 'undefined' || typeof data.failedSends === 'undefined') {
       if (toastId) dismissToast(toastId);
       const errorMessage = "Invalid response from broadcast function. Please check Edge Function logs.";
-      showError(errorMessage);
+      console.error(errorMessage); // Changed from showError to console.error
       logClientError(errorMessage, 'error', { functionName: 'sendWhatsAppBroadcast', responseData: data });
       return { success: false, error: "Invalid response structure." };
     }
@@ -116,7 +116,7 @@ export const sendWhatsAppBroadcast = async (
 
     if (data.successfulSends === 0 && data.failedSends > 0) {
       const errorMessage = `Broadcast failed for all contacts. Failed: ${data.failedSends}. Please check your WAHA API settings and contact numbers.`;
-      showError(errorMessage);
+      console.error(errorMessage); // Changed from showError to console.error
       logClientError(errorMessage, 'warn', { functionName: 'sendWhatsAppBroadcast', details: data.details });
       return { success: false, error: errorMessage };
     } else if (data.successfulSends > 0 && data.failedSends > 0) {
@@ -128,7 +128,7 @@ export const sendWhatsAppBroadcast = async (
       return { success: true, data };
     } else {
       const errorMessage = "Broadcast completed with no successful or failed sends. Check contacts and WAHA API status.";
-      showError(errorMessage);
+      console.error(errorMessage); // Changed from showError to console.error
       logClientError(errorMessage, 'error', { functionName: 'sendWhatsAppBroadcast', details: data.details });
       return { success: false, error: errorMessage };
     }
@@ -136,7 +136,7 @@ export const sendWhatsAppBroadcast = async (
     if (toastId) dismissToast(toastId);
     console.error("Caught unexpected error in sendWhatsAppBroadcast:", err);
     const errorMessage = err.message || "An unexpected error occurred while sending the broadcast.";
-    showError(errorMessage);
+    console.error(errorMessage); // Changed from showError to console.error
     logClientError(errorMessage, 'error', { functionName: 'sendWhatsAppBroadcast', stack: err.stack });
     return { success: false, error: err.message };
   }

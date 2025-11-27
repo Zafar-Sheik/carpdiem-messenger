@@ -66,7 +66,7 @@ const SidebarNavigation = ({ isCollapsed }: { isCollapsed: boolean }) => {
     { icon: Users, label: "Groups", path: "/groups" },
     { icon: MessageSquare, label: "Messages", path: "/messages" },
     { icon: Upload, label: "Uploads", path: "/uploads" },
-    { icon: Store, label: "Store Pos", path: "/store-pos" },
+    // Removed Store Pos from the navigation menu
     { icon: Calendar, label: "Scheduler", path: "/scheduler" },
     { icon: Clock, label: "Reminders", path: "/reminders" },
     { icon: Cog, label: "Setup", path: "/setup" },
@@ -266,6 +266,9 @@ const queryClient = new QueryClient();
 /* Routed layout */
 const RoutedApp = () => {
   const location = useLocation();
+  // The hideSidebar logic is now based on whether the path starts with "/store-pos"
+  // Since "Store Pos" is removed from the menu, this condition will still correctly hide the sidebar
+  // if a user somehow navigates directly to a /store-pos route.
   const hideSidebar = location.pathname.startsWith("/store-pos");
 
   return (

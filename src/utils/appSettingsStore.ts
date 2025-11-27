@@ -4,6 +4,12 @@
 // import { supabase } from "@/integrations/supabase/client";
 // import { logClientError } from "@/utils/log"; // Removed logClientError as it depends on user
 
+export type WahaSession = {
+  id: string;
+  name: string;
+  phoneNumber: string;
+};
+
 export type AppSettings = {
   allowStockBelowCost: boolean;
   dontSellBelowCost: boolean;
@@ -12,8 +18,7 @@ export type AppSettings = {
   slipMessage3?: string;
   wahaBaseUrl?: string;
   wahaApiKey?: string;
-  wahaSessionName?: string;
-  wahaPhoneNumber?: string;
+  wahaSessions: WahaSession[]; // Changed to an array of sessions
 };
 
 const STORAGE_KEY = "appSettings";
@@ -26,8 +31,7 @@ const defaultSettings: AppSettings = {
   slipMessage3: "",
   wahaBaseUrl: "",
   wahaApiKey: "",
-  wahaSessionName: "",
-  wahaPhoneNumber: "",
+  wahaSessions: [], // Default to an empty array of sessions
 };
 
 export const getAppSettings = async (): Promise<AppSettings> => {
@@ -37,7 +41,8 @@ export const getAppSettings = async (): Promise<AppSettings> => {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const stored = JSON.parse(raw) as AppSettings;
-      return { ...defaultSettings, ...stored }; // Merge with defaults to ensure all fields exist
+      // Merge with defaults to ensure all fields exist, especially new ones like wahaSessions
+      return { ...defaultSettings, ...stored };
     }
   } catch (err) {
     console.error("getAppSettings: Failed to parse local storage settings:", err);

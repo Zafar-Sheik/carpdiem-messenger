@@ -7,22 +7,16 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  console.log('Edge Function: Request received.'); // Log start of request
-  // Handle CORS preflight request
+  console.log('Edge Function: Request received.');
   if (req.method === 'OPTIONS') {
     console.log('Edge Function: Handling OPTIONS request.');
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Create a Supabase client for the Edge Function
-    // Removed Authorization header as there's no authenticated user
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      {
-        // Removed global headers as there's no authenticated user
-      }
     );
 
     console.log('Edge Function: Supabase client created.');
@@ -46,8 +40,9 @@ serve(async (req) => {
       });
     }
 
+    // Validate wahaSettings directly from the request body
     if (!wahaSettings || !wahaSettings.baseUrl || !wahaSettings.apiKey || !wahaSettings.sessionName || !wahaSettings.phoneNumber) {
-      console.error('Edge Function: Validation failed - WhatsApp API settings (baseUrl, apiKey, sessionName, phoneNumber) are required.');
+      console.error('Edge Function: Validation failed - WhatsApp API settings (baseUrl, apiKey, sessionName, phoneNumber) are required in wahaSettings.');
       return new Response(JSON.stringify({ error: 'WhatsApp API settings (baseUrl, apiKey, sessionName, phoneNumber) are required.' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
@@ -61,29 +56,27 @@ serve(async (req) => {
     console.log(`Edge Function: WAHA Session Name: ${wahaSettings.sessionName}`);
     console.log(`Edge Function: WAHA Phone Number: ${wahaSettings.phoneNumber}`);
 
-
     const successfulSends: string[] = [];
     const failedSends: { phone: string; error: string }[] = [];
 
     for (const contact of contacts) {
       try {
         const chatId = `${contact.phone}@c.us`;
-        let currentMessage = message; // Message to be used as caption or standalone text
+        let currentMessage = message;
 
-        // Send attachments first, if any
         if (attachments && attachments.length > 0) {
           for (let i = 0; i < attachments.length; i++) {
             const attachment = attachments[i];
             const isImage = attachment.type.startsWith('image/');
             const isVideo = attachment.type.startsWith('video/');
             
-            let wahaApiUrl = `${wahaSettings.baseUrl}/api/sendFile`; // Default to sendFile
+            let wahaApiUrl = `${wahaSettings.baseUrl}/api/sendFile`;
             let payload: any = {
               session: wahaSettings.sessionName,
               chatId: chatId,
               filename: attachment.name,
               contentType: attachment.type,
-              content: attachment.data, // Base64 content
+              content: attachment.data,
             };
 
             if (isImage) {
@@ -91,19 +84,18 @@ serve(async (req) => {
               payload = {
                 session: wahaSettings.sessionName,
                 chatId: chatId,
-                image: attachment.data, // Base64 image
-                caption: i === 0 ? currentMessage : undefined, // Only first attachment gets the message as caption
+                image: attachment.data,
+                caption: i === 0 ? currentMessage : undefined,
               };
             } else if (isVideo) {
               wahaApiUrl = `${wahaSettings.baseUrl}/api/sendVideo`;
               payload = {
                 session: wahaSettings.sessionName,
                 chatId: chatId,
-                video: attachment.data, // Base64 video
-                caption: i === 0 ? currentMessage : undefined, // Only first attachment gets the message as caption
+                video: attachment.data,
+                caption: i === 0 ? currentMessage : undefined,
               };
             } else {
-              // For other files, use sendFile. WAHA's sendFile usually supports caption.
               payload.caption = i === 0 ? currentMessage : undefined;
             }
 
@@ -118,22 +110,20 @@ serve(async (req) => {
             });
 
             const responseData = await response.json();
-            console.log(`Edge Function: WAHA API response for attachment to ${contact.phone}:`, JSON.stringify(responseData)); // Log full response
+            console.log(`Edge Function: WAHA API response for attachment to ${contact.phone}:`, JSON.stringify(responseData));
 
             if (!response.ok || responseData.result !== 'success') {
               const errorMessage = responseData.message || responseData.error || `WAHA API error sending ${attachment.name}`;
-              console.error(`Edge Function: WAHA API reported error for attachment to ${contact.phone}:`, errorMessage, JSON.stringify(responseData)); // Log error details
-              throw new Error(errorMessage); // Propagate error to catch block
+              console.error(`Edge Function: WAHA API reported error for attachment to ${contact.phone}:`, errorMessage, JSON.stringify(responseData));
+              throw new Error(errorMessage);
             }
             
-            // Clear message if it was used as a caption for the first attachment
             if (i === 0 && currentMessage) {
               currentMessage = ''; 
             }
           }
         }
 
-        // Send remaining text message if not already sent as a caption
         if (currentMessage) {
           const wahaApiUrl = `${wahaSettings.baseUrl}/api/sendText`;
           const payload = {
@@ -153,11 +143,11 @@ serve(async (req) => {
           });
 
           const responseData = await response.json();
-          console.log(`Edge Function: WAHA API response for text to ${contact.phone}:`, JSON.stringify(responseData)); // Log full response
+          console.log(`Edge Function: WAHA API response for text to ${contact.phone}:`, JSON.stringify(responseData));
 
           if (!response.ok || responseData.result !== 'success') {
             const errorMessage = responseData.message || responseData.error || 'WAHA API error sending text message';
-            console.error(`Edge Function: WAHA API reported error for text to ${contact.phone}:`, errorMessage, JSON.stringify(responseData)); // Log error details
+            console.error(`Edge Function: WAHA API reported error for text to ${contact.phone}:`, errorMessage, JSON.stringify(responseData));
             throw new Error(errorMessage);
           }
         }

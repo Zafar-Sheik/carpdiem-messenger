@@ -21,6 +21,7 @@ import {
 import type { Contact } from "@/types/group";
 import { Send, Paperclip, Trash2 } from "lucide-react"; // Removed ExternalLink
 import { sendWhatsAppBroadcast } from "@/utils/whatsappBroadcast";
+import { getAppSettings, WahaSession } from "@/utils/appSettingsStore"; // Import WahaSession and getAppSettings
 
 interface DirectMessageSenderProps {
   allContacts: Contact[];
@@ -39,6 +40,28 @@ const DirectMessageSender: React.FC<DirectMessageSenderProps> = ({
   const [message, setMessage] = React.useState("");
   const [attachments, setAttachments] = React.useState<File[]>([]);
   const [isSending, setIsSending] = React.useState(false);
+
+  const [wahaBaseUrl, setWahaBaseUrl] = React.useState<string>("");
+  const [wahaApiKey, setWahaApiKey] = React.useState<string>("");
+  const [wahaSessions, setWahaSessions] = React.useState<WahaSession[]>([]);
+  const [selectedSessionId, setSelectedSessionId] = React.useState<string>("");
+
+  React.useEffect(() => {
+    const loadSettings = async () => {
+      const settings = await getAppSettings();
+      setWahaBaseUrl(settings.wahaBaseUrl || "");
+      setWahaApiKey(settings.wahaApiKey || "");
+      setWahaSessions(settings.wahaSessions || []);
+      if (settings.wahaSessions && settings.wahaSessions.length > 0) {
+        setSelectedSessionId(settings.wahaSessions[0].id); // Auto-select first session
+      }
+    };
+    loadSettings();
+  }, []);
+
+  const selectedSession = React.useMemo(() => {
+    return wahaSessions.find(session => session.id === selectedSessionId);
+  }, [selectedSessionId, wahaSessions]);
 
   const targetContact = React.useMemo(() => {
     if (inputMode === "manual") {
@@ -65,6 +88,10 @@ const DirectMessageSender: React.FC<DirectMessageSenderProps> = ({
       showError("Please enter a message or attach at least one file.");
       return;
     }
+    if (!wahaBaseUrl || !wahaApiKey || !selectedSession) {
+      showError("WAHA API settings or a session are incomplete. Please configure them in Setup.");
+      return;
+    }
 
     setIsSending(true);
     let sendStatus: 'sent' | 'failed' | 'pending' = 'pending';
@@ -77,7 +104,13 @@ const DirectMessageSender: React.FC<DirectMessageSenderProps> = ({
       const result = await sendWhatsAppBroadcast(
         finalMessage,
         contactsToSend,
-        attachments
+        attachments,
+        {
+          baseUrl: wahaBaseUrl,
+          apiKey: wahaApiKey,
+          sessionName: selectedSession.name,
+          phoneNumber: selectedSession.phoneNumber,
+        }
       );
       
       if (result.success) {
@@ -92,20 +125,19 @@ const DirectMessageSender: React.FC<DirectMessageSenderProps> = ({
         directMessagesGroup.id,
         finalMessage,
         contactsToSend,
-        sendStatus, // Pass the determined status
-        sendErrorMessage // Pass the error message
+        sendStatus,
+        sendErrorMessage
       );
       if (updated) {
         setMessage("");
         setAttachments([]);
-        setManualPhoneNumber(""); // Clear manual input after sending
+        setManualPhoneNumber("");
         onMessageSent(finalMessage, contactsToSend);
       }
     } catch (error: any) {
       console.error("Error in handleSendDirectMessage:", error);
       sendStatus = 'failed';
       sendErrorMessage = error.message;
-      // Ensure history is still recorded even if an unexpected error occurs here
       const directMessagesGroup = getOrCreateDirectMessagesGroup();
       await recordGroupMessageSent(
         directMessagesGroup.id,
@@ -122,6 +154,45 @@ const DirectMessageSender: React.FC<DirectMessageSenderProps> = ({
 
   return (
     <div className="space-y-4 m-0 h-full">
+      <div className="space-y-2">
+        <Label htmlFor="select-waha-session" className="text-sm font-medium text-gray-700">
+          Select WAHA Session
+        </Label>
+        <Select
+          value={selectedSessionId}
+          onValueChange={setSelectedSessionId}
+          disabled={wahaSessions.length === 0}
+        >
+          <SelectTrigger id="select-waha-session" className="w-full md:w-96">
+            <SelectValue placeholder="Choose a WAHA session" />
+          </SelectTrigger>
+          <SelectContent>
+            {wahaSessions.length === 0 ? (
+              <SelectItem value="__none" disabled>
+                No WAHA sessions configured (Go to Setup)
+              </SelectItem>
+            ) : (
+              wahaSessions.map((session) => (
+                <SelectItem key={session.id} value={session.id}>
+                  <div className="flex items-center gap-2">
+                    {session.name}
+                    <span className="text-xs text-muted-foreground">
+                      ({session.phoneNumber})
+                    </span>
+                  </div>
+                </SelectItem>
+              ))
+            )}
+          </SelectContent>
+        </Select>
+        {!selectedSession && wahaSessions.length > 0 && (
+          <p className="text-sm text-red-600">Please select a WAHA session to send messages.</p>
+        )}
+        {wahaSessions.length === 0 && (
+          <p className="text-sm text-red-600">No WAHA sessions configured. Please go to Setup to add one.</p>
+        )}
+      </div>
+
       <div className="space-y-2">
         <Label className="text-sm font-medium text-gray-700">
           Choose Contact Method
@@ -289,34 +360,14 @@ const DirectMessageSender: React.FC<DirectMessageSenderProps> = ({
           disabled={
             isSending ||
             (!message.trim() && attachments.length === 0) ||
-            !targetContact
+            !targetContact ||
+            !selectedSession
           }
           className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 flex-1 justify-center text-sm sm:text-base"
         >
           <Send className="size-4" />
           {isSending ? "Sending..." : "Send Direct Message"}
         </Button>
-
-        {/* Removed Preview Link button */}
-        {/* <Button
-          variant="outline"
-          disabled={
-            !targetContact ||
-            (!message.trim() && attachments.length === 0) ||
-            isSending
-          }
-          onClick={() => {
-            if (targetContact) {
-              const url = formatWhatsAppLink(targetContact.phone, message);
-              window.open(url, "_blank");
-              showSuccess("Opening WhatsApp chat for preview.");
-            }
-          }}
-          className="border-gray-300 text-gray-700 hover:bg-gray-50 flex items-center gap-2 flex-1 justify-center text-sm sm:text-base"
-        >
-          <ExternalLink className="size-4" />
-          Preview Link
-        </Button> */}
       </div>
 
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">

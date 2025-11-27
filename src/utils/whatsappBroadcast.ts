@@ -3,7 +3,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { showSuccess, showError, showLoading, dismissToast } from "@/utils/toast";
 import type { Contact } from "@/types/group";
-import { getAppSettings } from "@/utils/appSettingsStore";
 import { logClientError } from "@/utils/log";
 
 // Define a type for processed attachments
@@ -11,6 +10,14 @@ interface ProcessedAttachment {
   data: string; // Base64 encoded file data
   type: string; // MIME type
   name: string; // Original file name
+}
+
+// Define a type for WAHA API settings to be passed
+interface WahaApiSettings {
+  baseUrl: string;
+  apiKey: string;
+  sessionName: string;
+  phoneNumber: string;
 }
 
 // Helper function to convert File to Base64
@@ -39,16 +46,16 @@ const EDGE_FUNCTION_TIMEOUT_MS = 30000; // 30 seconds timeout
 export const sendWhatsAppBroadcast = async (
   message: string,
   contacts: Contact[],
-  attachments: File[] = [] // Accept File objects
+  attachments: File[] = [], // Accept File objects
+  wahaApiSettings: WahaApiSettings // NEW: Accept WAHA settings as a parameter
 ) => {
   const loadingToastId = showLoading("Sending broadcast...");
   const toastId = loadingToastId ? String(loadingToastId) : undefined; // Ensure toastId is a string
 
   try {
-    const appSettings = await getAppSettings();
-    const { wahaBaseUrl, wahaApiKey, wahaSessionName, wahaPhoneNumber } = appSettings;
+    const { baseUrl, apiKey, sessionName, phoneNumber } = wahaApiSettings;
 
-    if (!wahaBaseUrl || !wahaApiKey || !wahaSessionName || !wahaPhoneNumber) {
+    if (!baseUrl || !apiKey || !sessionName || !phoneNumber) {
       if (toastId) dismissToast(toastId);
       const errorMessage = "WAHA API settings are incomplete. Please configure them in Setup.";
       showError(errorMessage);
@@ -60,18 +67,18 @@ export const sendWhatsAppBroadcast = async (
       attachments.map(fileToBase64)
     );
 
-    console.log("Attempting to invoke broadcast-whatsapp Edge Function...");
+    console.log('Attempting to invoke broadcast-whatsapp Edge Function...');
 
     const invokePromise = supabase.functions.invoke('broadcast-whatsapp', {
       body: {
         message,
         contacts,
         attachments: processedAttachments,
-        wahaSettings: {
-          baseUrl: wahaBaseUrl,
-          apiKey: wahaApiKey,
-          sessionName: wahaSessionName,
-          phoneNumber: wahaPhoneNumber,
+        wahaSettings: { // Pass the provided settings directly
+          baseUrl: baseUrl,
+          apiKey: apiKey,
+          sessionName: sessionName,
+          phoneNumber: phoneNumber,
         },
       },
       // Removed headers as there's no authenticated user session
@@ -107,7 +114,6 @@ export const sendWhatsAppBroadcast = async (
 
     if (toastId) dismissToast(toastId);
 
-    // Refined logic for displaying toasts and returning success status
     if (data.successfulSends === 0 && data.failedSends > 0) {
       const errorMessage = `Broadcast failed for all contacts. Failed: ${data.failedSends}. Please check your WAHA API settings and contact numbers.`;
       showError(errorMessage);
@@ -116,11 +122,11 @@ export const sendWhatsAppBroadcast = async (
     } else if (data.successfulSends > 0 && data.failedSends > 0) {
       showSuccess(`Broadcast partially successful. Successful: ${data.successfulSends}, Failed: ${data.failedSends}. Some messages could not be sent.`);
       logClientError(`Broadcast partially successful. Failed: ${data.failedSends} messages.`, 'warn', { functionName: 'sendWhatsAppBroadcast', details: data.details });
-      return { success: true, data }; // Return success: true if at least one message went through
+      return { success: true, data };
     } else if (data.successfulSends > 0 && data.failedSends === 0) {
       showSuccess(`Broadcast sent! Successful: ${data.successfulSends}, Failed: ${data.failedSends}.`);
       return { success: true, data };
-    } else { // This case should ideally not be reached if contacts were provided and validated
+    } else {
       const errorMessage = "Broadcast completed with no successful or failed sends. Check contacts and WAHA API status.";
       showError(errorMessage);
       logClientError(errorMessage, 'error', { functionName: 'sendWhatsAppBroadcast', details: data.details });

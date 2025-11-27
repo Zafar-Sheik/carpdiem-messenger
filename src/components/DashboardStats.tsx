@@ -4,22 +4,9 @@ import React from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getWhatsAppStats, type Stats } from "@/utils/stats";
-import { getPosStats, type PosStats } from "@/utils/posStats"; // Import new POS stats utility
-import { Send, Clock, Users, LayoutDashboard, RefreshCw, DollarSign, CreditCard, Wallet, Package } from "lucide-react"; // Add new icons
+import { RefreshCw, Send, Clock, Users, LayoutDashboard } from "lucide-react"; // Removed POS-specific icons
 import { showSuccess } from "@/utils/toast";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
+// Removed Chart imports as they are no longer needed for POS daily sales
 
 const StatTile = ({
   icon,
@@ -101,7 +88,7 @@ const StatTile = ({
 
 const DashboardStats: React.FC = () => {
   const [whatsAppStats, setWhatsAppStats] = React.useState<Stats>(getWhatsAppStats());
-  const [posStats, setPosStats] = React.useState<PosStats>(getPosStats()); // New state for POS stats
+  // Removed posStats state and import
   const [isRefreshing, setIsRefreshing] = React.useState(false);
 
   const refresh = async () => {
@@ -109,14 +96,12 @@ const DashboardStats: React.FC = () => {
     // Simulate API call delay
     await new Promise((resolve) => setTimeout(resolve, 800));
     setWhatsAppStats(getWhatsAppStats());
-    setPosStats(getPosStats()); // Refresh POS stats
+    // Removed refresh for POS stats
     setIsRefreshing(false);
     showSuccess("Dashboard updated successfully");
   };
 
-  const chartConfig = {
-    total: { label: "Total Sales", color: "hsl(var(--primary))" },
-  };
+  // Removed chartConfig as it's no longer needed
 
   return (
     <div className="space-y-8">
@@ -169,78 +154,8 @@ const DashboardStats: React.FC = () => {
         />
       </div>
 
-      {/* Store POS Analytical Data */}
-      <h3 className="text-xl font-semibold text-gray-900 mt-8">Store POS Analytics</h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"> {/* Smaller gap */}
-        <StatTile
-          icon={<DollarSign className="size-6" />}
-          label="Total Sales"
-          value={posStats.totalSales}
-          color="red"
-          currency={true}
-        />
-        <StatTile
-          icon={<CreditCard className="size-6" />}
-          label="Card Sales"
-          value={posStats.cardSales}
-          color="cyan"
-          currency={true}
-        />
-        <StatTile
-          icon={<Wallet className="size-6" />}
-          label="Cash Sales"
-          value={posStats.cashSales}
-          color="green"
-          currency={true}
-        />
-        <StatTile
-          icon={<Package className="size-6" />}
-          label="Stock Valuation"
-          value={posStats.totalStockValue}
-          color="orange"
-          currency={true}
-        />
-      </div>
-
-      {/* Daily Sales Graph */}
-      <h3 className="text-xl font-semibold text-gray-900 mt-8">Daily Sales (Last 7 Days)</h3>
-      <Card className="p-6 bg-white border border-gray-200 rounded-xl shadow-sm">
-        {posStats.dailySales.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            No sales data for the last 7 days.
-          </div>
-        ) : (
-          <div className="h-64"> {/* Adjusted height */}
-            <ChartContainer config={chartConfig}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={posStats.dailySales} margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    minTickGap={30}
-                    fontSize={12}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    tickFormatter={(value) => `R ${value.toFixed(0)}`}
-                    fontSize={12}
-                  />
-                  <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent hideLabel formatter={(value: number) => `R ${value.toFixed(2)}`} />}
-                  />
-                  <Bar dataKey="total" fill="var(--color-total)" radius={4} />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </div>
-        )}
-      </Card>
+      {/* Removed Store POS Analytical Data */}
+      {/* Removed Daily Sales Graph */}
     </div>
   );
 };

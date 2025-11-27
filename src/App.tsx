@@ -28,6 +28,7 @@ import {
   Calendar,
   Store,
   Cog,
+  PhoneCall, // Added PhoneCall icon
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -66,10 +67,10 @@ const SidebarNavigation = ({ isCollapsed }: { isCollapsed: boolean }) => {
     { icon: Users, label: "Groups", path: "/groups" },
     { icon: MessageSquare, label: "Messages", path: "/messages" },
     { icon: Upload, label: "Uploads", path: "/uploads" },
-    // Removed Store Pos from the navigation menu
     { icon: Calendar, label: "Scheduler", path: "/scheduler" },
     { icon: Clock, label: "Reminders", path: "/reminders" },
     { icon: Cog, label: "Setup", path: "/setup" },
+    { icon: PhoneCall, label: "Sending Numbers", path: "/setup" }, // New menu item linking to Setup
     { icon: Settings, label: "Settings", path: "/settings" },
   ];
 

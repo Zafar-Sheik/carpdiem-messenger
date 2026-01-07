@@ -21,6 +21,7 @@ import {
 import type { Contact, Group } from "@/types/group";
 import { Send, Paperclip, Trash2 } from "lucide-react"; // Removed ExternalLink
 import { sendWhatsAppBroadcast } from "@/utils/whatsappBroadcast";
+import { getReplyNowLink, REPLY_NOW_PHONE } from "@/utils/replyLink";
 import { getAppSettings, WahaSession } from "@/utils/appSettingsStore"; // Import WahaSession and getAppSettings
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"; // Import Select components
 
@@ -287,6 +288,19 @@ const MessageSender: React.FC<MessageSenderProps> = ({
                 }`}
           </Button>
         </div>
+
+        {getReplyNowLink() && (
+          <div className="mt-1 text-center">
+            <a
+              href={getReplyNowLink()!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 hover:text-blue-700 underline text-sm"
+            >
+              Reply now: {REPLY_NOW_PHONE}
+            </a>
+          </div>
+        )}
 
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
           <p className="text-xs sm:text-sm text-blue-700">

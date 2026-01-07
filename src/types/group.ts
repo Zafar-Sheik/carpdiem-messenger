@@ -19,4 +19,6 @@ export type Group = {
   name: string;
   contacts: Contact[];
   sentHistory: SentHistoryItem[];
+  createdAt?: string; // ISO when group was created
+  lastSent?: string;  // ISO of last message sent
 };

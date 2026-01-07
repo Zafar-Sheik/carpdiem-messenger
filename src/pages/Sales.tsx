@@ -33,7 +33,6 @@ import { ShoppingCart, Trash2, Minus, Plus } from "lucide-react";
 import { initialStockItems, type StockItem } from "@/components/pos/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Printer, Save } from "lucide-react";
-import { formatWhatsAppLink } from "@/utils/groupStore";
 import { recordSale } from "@/utils/saleStore";
 import { getCompanyProfile } from "@/utils/companyStore";
 import { getAppSettings } from "@/utils/appSettingsStore";

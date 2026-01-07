@@ -34,7 +34,7 @@ const defaultSettings: AppSettings = {
   wahaSessions: [], // Default to an empty array of sessions
 };
 
-export const getAppSettings = async (): Promise<AppSettings> => {
+export const getAppSettings = (): AppSettings => {
   // Removed user check and Supabase fetch. Now uses local storage as primary.
   if (typeof window === "undefined") return defaultSettings;
   try {
@@ -51,11 +51,13 @@ export const getAppSettings = async (): Promise<AppSettings> => {
   return defaultSettings;
 };
 
-export const saveAppSettings = async (settings: AppSettings): Promise<void> => {
+export const saveAppSettings = (settings: Partial<AppSettings>): void => {
   // Removed user check and Supabase upsert. Now saves to local storage.
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    const current = getAppSettings();
+    const toSave: AppSettings = { ...current, ...settings };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
     console.log("saveAppSettings: Successfully saved app settings to local storage.");
   } catch (err) {
     console.error("saveAppSettings: Failed to save app settings to local storage:", err);
@@ -63,7 +65,7 @@ export const saveAppSettings = async (settings: AppSettings): Promise<void> => {
   }
 };
 
-export const clearAppSettings = async (): Promise<void> => {
+export const clearAppSettings = (): void => {
   // Removed user check and Supabase delete. Now clears from local storage.
   if (typeof window === "undefined") return;
   try {

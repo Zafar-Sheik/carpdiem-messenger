@@ -1,5 +1,4 @@
 import { Group, Contact, SentHistoryItem } from "@/types/group";
-import { supabase } from "@/integrations/supabase/client"; // Import Supabase client
 
 const STORAGE_KEY = "dyad_groups";
 const DIRECT_MESSAGES_GROUP_NAME = "Direct Messages"; // Special group name
@@ -45,6 +44,7 @@ export const createGroup = (name: string): Group | undefined => {
     name: trimmedName,
     contacts: [],
     sentHistory: [],
+    createdAt: new Date().toISOString(),
   };
   groups.push(newGroup);
   saveGroups(groups);
@@ -211,6 +211,7 @@ export const recordGroupMessageSent = async (
   }));
 
   group.sentHistory = [...historyItems, ...group.sentHistory];
+  group.lastSent = now;
   saveGroups(groups);
 
   // Removed Supabase saving logic as there's no authenticated user

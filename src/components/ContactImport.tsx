@@ -93,7 +93,7 @@ export default function ContactImport({ onImported }: Props) {
 
     try {
       const contacts: ImportedContact[] = rows
-        .map((row) => {
+        .map<ImportedContact | null>((row) => {
           const name = mapping.name ? parseValue(row[mapping.name]) : "";
           const phone = normalizePhone(parseValue(row[mapping.phone]));
 
@@ -103,7 +103,7 @@ export default function ContactImport({ onImported }: Props) {
             id: crypto.randomUUID(),
             name,
             phone,
-          };
+          } as ImportedContact;
         })
         .filter((c): c is ImportedContact => c !== null);
 
